@@ -46,33 +46,33 @@ Instead of simply create & return the instance, here we need to register **Unity
 Below code needs to write in method **CreateTransactionEmployeeDemoBL**.
 
 
-`var serviceUnity = new UnityContainer();`
-`serviceUnity.AddNewExtension<Interception>();`
+`var serviceUnity = new UnityContainer();`                                                          
+`serviceUnity.AddNewExtension<Interception>();`                                                                    
 
-`serviceUnity.RegisterType<ITransactionDemoBL, TransactionDemoBL>().Configure<Interception>().SetInterceptorFor<ITransactionDemoBL>(new InterfaceInterceptor());`
+`serviceUnity.RegisterType<ITransactionDemoBL, TransactionDemoBL>().Configure<Interception>().SetInterceptorFor<ITransactionDemoBL>(new InterfaceInterceptor());`                                    
 
-`return serviceUnity.Resolve<ITransactionDemoBL>();`
+`return serviceUnity.Resolve<ITransactionDemoBL>();`                                                     
 
 
 Now open up interface **ITransactionDemoBL** and add below attribute to the methods. We need to maintain transaction for Insert/Update/Delete operations. hence we will add this attribute for these methods only.
 
 
-`[AFTransaction(TransactionOperationScope.Required)]`
-`Result AddEmployee(TransactionEntity employeeData);`
+`[AFTransaction(TransactionOperationScope.Required)]`                                                     
+`Result AddEmployee(TransactionEntity employeeData);`                                                        
 
 
 
-`[AFTransaction(TransactionOperationScope.Required)]`
-`Result UpdateEmployee(TransactionEntity employeeData);`
+`[AFTransaction(TransactionOperationScope.Required)]`                                                   
+`Result UpdateEmployee(TransactionEntity employeeData);`                                                  
 
 
-`[AFTransaction(TransactionOperationScope.Required)]`
-`Result DeleteEmployee(Guid empID);`
+`[AFTransaction(TransactionOperationScope.Required)]`                                                     
+`Result DeleteEmployee(Guid empID);`                                                          
 
 
 It is done. The framework will maintain transaction even for Distributed database operations as it support DTC.
 
-**How it works**
+### How it works ?
 
 If any exception occur in business layer method or child method, then Transaction automatically rollback. Else Transaction committed, condition exception is not killed.
 
@@ -88,28 +88,24 @@ Add below class & interfaces
 Here, we will implement Transaction in WCF service. Add **AFTransactionContract** in method of **IWCFTransactionDemo**
 
 
-`[AFTransactionContract(TransactionOperationScope.Required)]`
-`[OperationContract]`
-`[FaultContract(typeof(Result))]`
-`Result AddEmployee(WCFTransactionEntity employeeData);`
+`[AFTransactionContract(TransactionOperationScope.Required)]`                                               
+`[OperationContract]`                                                                    
+`[FaultContract(typeof(Result))]`                                                              
+`Result AddEmployee(WCFTransactionEntity employeeData);`                                                    
+
+`[AFTransactionContract(TransactionOperationScope.Required)]`                                             
+`[OperationContract]`                                                        
+`Result UpdateEmployee(WCFTransactionEntity employeeData);`                                          
+
+`[AFTransactionContract(TransactionOperationScope.Required)]`                                   
+`[OperationContract]`                                                        
+`Result DeleteEmployee(Guid empID);`                                                                        
 
 
+It is done. **AFTransactionContract** supports distributed transaction.
+Please note, *Unity Interception* is not required for **AFTransactionContract**. 
 
-`[AFTransactionContract(TransactionOperationScope.Required)]`
-`[OperationContract]`
-`Result UpdateEmployee(WCFTransactionEntity employeeData);`
-
-
-
-`[AFTransactionContract(TransactionOperationScope.Required)]`
-`[OperationContract]`
-`Result DeleteEmployee(Guid empID);`
-
-
-It is done. AFTransactionContract supports distributed transaction.
-Please note, *Unity Interception* is not required for AFTransactionContract. 
-
-**How it works**
+### How it works ?
 
 If any exception occur in WCF service method or child method, then Transaction automatically rollback. Else Transaction committed, condition exception is not killed. 
 
@@ -120,20 +116,20 @@ There is an another way to handle Transaction with WCF service, instead of depen
 For WebAPI , create a class and inherit **ActionFilterAttribute**. Override method **OnActionExecuting** and **OnActionExecuted**. The first method will execute before execution of the Action and second method will execute post execution of Action. Start transaction in first method and Commit/Rollback transaction in second method. 
 
 
-`public override void OnActionExecuting(ActionExecutingContext filterContext)`
-`{`
-`AFTransactionManager.BeginTransaction(TransactionOperationScope.Required);`
-`}`
+`public override void OnActionExecuting(ActionExecutingContext filterContext)`                             
+`{`                                                                                   
+`AFTransactionManager.BeginTransaction(TransactionOperationScope.Required);`                             
+`}`                                                                 
 
 
 
-`public override void OnActionExecuted(ActionExecutedContext filterContext)`
-`{`
-`if (filterContext.Exception == null)`
-`AFTransactionManager.CommitTransaction(TransactionOperationScope.Required);`
-`else`
-`AFTransactionManager.RollBackTransaction(TransactionOperationScope.Required);`
-`}`
+`public override void OnActionExecuted(ActionExecutedContext filterContext)`                            
+`{`                                                                                               
+`if (filterContext.Exception == null)`                                                                    
+`AFTransactionManager.CommitTransaction(TransactionOperationScope.Required);`                                 
+`else`                                                                                                          
+`AFTransactionManager.RollBackTransaction(TransactionOperationScope.Required);`                                
+`}`                                                                                              
 
 
 The **AFTransactionManager** allow to handle transaction manually. i.e **Begin Transaction**, **Commit Transaction** & **RollBack Transaction**. Hence it can be used with other Dot net technologies as well.
